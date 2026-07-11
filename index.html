@@ -3,17 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ブロック崩し</title>
-<meta name="description" content="ブラウザだけで遊べる無料のブロック崩しゲーム。インストール不要、リンクを開けばすぐ遊べます。">
+<title>my-first-app</title>
+<meta name="description" content="ブラウザで遊べるミニアプリ集。ブロック崩しゲームと推し活予算トラッカー。">
 <meta property="og:type" content="website">
-<meta property="og:title" content="ブロック崩し - ブラウザで遊べる無料ゲーム">
-<meta property="og:description" content="ブラウザだけで遊べる無料のブロック崩しゲーム。インストール不要、リンクを開けばすぐ遊べます。">
+<meta property="og:title" content="my-first-app">
+<meta property="og:description" content="ブラウザで遊べるミニアプリ集。ブロック崩しゲームと推し活予算トラッカー。">
 <meta property="og:url" content="https://wr7srswvzn-beep.github.io/my-first-app/">
-<meta property="og:image" content="https://wr7srswvzn-beep.github.io/my-first-app/assets/og-image.png">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="ブロック崩し - ブラウザで遊べる無料ゲーム">
-<meta name="twitter:description" content="ブラウザだけで遊べる無料のブロック崩しゲーム。インストール不要、リンクを開けばすぐ遊べます。">
-<meta name="twitter:image" content="https://wr7srswvzn-beep.github.io/my-first-app/assets/og-image.png">
 <style>
   body {
     margin: 0;
@@ -25,240 +20,66 @@
     background: #0f172a;
     font-family: "Helvetica Neue", Arial, sans-serif;
     color: #e2e8f0;
+    padding: 24px;
+    box-sizing: border-box;
   }
   h1 {
-    margin: 0 0 12px;
+    margin: 0 0 24px;
     font-size: 1.5rem;
     letter-spacing: 0.05em;
   }
-  #hud {
+  .apps {
     display: flex;
-    gap: 24px;
-    margin-bottom: 8px;
-    font-size: 1rem;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 360px;
   }
-  canvas {
+  a.app-card {
+    display: block;
+    padding: 20px;
     background: #1e293b;
     border: 2px solid #38bdf8;
-    border-radius: 8px;
-    touch-action: none;
+    border-radius: 12px;
+    color: #e2e8f0;
+    text-decoration: none;
+    transition: background 0.2s, transform 0.1s;
   }
-  #message {
-    margin-top: 12px;
-    min-height: 1.5em;
-    font-size: 1.1rem;
-    color: #fbbf24;
+  a.app-card:hover {
+    background: #273449;
+    transform: translateY(-2px);
   }
-  #restart {
-    margin-top: 8px;
-    padding: 8px 20px;
-    font-size: 1rem;
-    background: #38bdf8;
-    color: #0f172a;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    display: none;
+  a.app-card .emoji {
+    font-size: 1.6rem;
+    margin-bottom: 6px;
+    display: block;
   }
-  #restart:hover {
-    background: #7dd3fc;
+  a.app-card .name {
+    display: block;
+    font-size: 1.05rem;
+    font-weight: bold;
+    margin-bottom: 4px;
   }
-  #hint {
-    margin-top: 10px;
+  a.app-card .desc {
+    display: block;
     font-size: 0.85rem;
-    color: #64748b;
+    color: #94a3b8;
   }
 </style>
 </head>
 <body>
-  <h1>ブロック崩し</h1>
-  <div id="hud">
-    <span>スコア: <span id="score">0</span></span>
-    <span>残機: <span id="lives">3</span></span>
+  <h1>my-first-app</h1>
+  <div class="apps">
+    <a class="app-card" href="game.html">
+      <span class="emoji">🧱</span>
+      <span class="name">ブロック崩し</span>
+      <span class="desc">ブラウザだけで遊べる無料のブロック崩しゲーム</span>
+    </a>
+    <a class="app-card" href="oshi-plan.html">
+      <span class="emoji">💗</span>
+      <span class="name">Oshi-Plan / 推しマネ</span>
+      <span class="desc">推し活の予算とスケジュールを管理するトラッカー</span>
+    </a>
   </div>
-  <canvas id="game" width="480" height="360"></canvas>
-  <div id="message"></div>
-  <button id="restart">もう一度遊ぶ</button>
-  <div id="hint">← → キー / マウス / タッチで操作</div>
-
-<script>
-(() => {
-  const canvas = document.getElementById('game');
-  const ctx = canvas.getContext('2d');
-  const scoreEl = document.getElementById('score');
-  const livesEl = document.getElementById('lives');
-  const messageEl = document.getElementById('message');
-  const restartBtn = document.getElementById('restart');
-
-  const W = canvas.width;
-  const H = canvas.height;
-
-  const PADDLE_W = 80;
-  const PADDLE_H = 10;
-  const BALL_R = 6;
-  const BRICK_ROWS = 5;
-  const BRICK_COLS = 8;
-  const BRICK_W = 50;
-  const BRICK_H = 16;
-  const BRICK_GAP = 6;
-  const BRICK_TOP = 40;
-  const BRICK_COLORS = ['#f87171', '#fb923c', '#facc15', '#4ade80', '#60a5fa'];
-
-  let paddleX, ballX, ballY, ballVX, ballVY, bricks, score, lives, running, gameOver;
-
-  function init() {
-    paddleX = (W - PADDLE_W) / 2;
-    ballX = W / 2;
-    ballY = H - 40;
-    ballVX = 3 * (Math.random() < 0.5 ? -1 : 1);
-    ballVY = -3;
-    score = 0;
-    lives = 3;
-    running = true;
-    gameOver = false;
-    messageEl.textContent = '';
-    restartBtn.style.display = 'none';
-
-    const totalBricksWidth = BRICK_COLS * (BRICK_W + BRICK_GAP) - BRICK_GAP;
-    const offsetX = (W - totalBricksWidth) / 2;
-    bricks = [];
-    for (let r = 0; r < BRICK_ROWS; r++) {
-      for (let c = 0; c < BRICK_COLS; c++) {
-        bricks.push({
-          x: offsetX + c * (BRICK_W + BRICK_GAP),
-          y: BRICK_TOP + r * (BRICK_H + BRICK_GAP),
-          w: BRICK_W,
-          h: BRICK_H,
-          alive: true,
-          color: BRICK_COLORS[r % BRICK_COLORS.length],
-        });
-      }
-    }
-    updateHud();
-  }
-
-  function updateHud() {
-    scoreEl.textContent = score;
-    livesEl.textContent = lives;
-  }
-
-  function movePaddleTo(clientX) {
-    const rect = canvas.getBoundingClientRect();
-    const x = (clientX - rect.left) * (W / rect.width) - PADDLE_W / 2;
-    paddleX = Math.max(0, Math.min(W - PADDLE_W, x));
-  }
-
-  canvas.addEventListener('mousemove', (e) => movePaddleTo(e.clientX));
-  canvas.addEventListener('touchmove', (e) => {
-    e.preventDefault();
-    movePaddleTo(e.touches[0].clientX);
-  }, { passive: false });
-
-  const keys = {};
-  document.addEventListener('keydown', (e) => { keys[e.key] = true; });
-  document.addEventListener('keyup', (e) => { keys[e.key] = false; });
-
-  restartBtn.addEventListener('click', () => {
-    init();
-    requestAnimationFrame(loop);
-  });
-
-  function rectIntersectsCircle(rx, ry, rw, rh, cx, cy, r) {
-    const closestX = Math.max(rx, Math.min(cx, rx + rw));
-    const closestY = Math.max(ry, Math.min(cy, ry + rh));
-    const dx = cx - closestX;
-    const dy = cy - closestY;
-    return (dx * dx + dy * dy) < (r * r);
-  }
-
-  function update() {
-    if (keys['ArrowLeft']) paddleX = Math.max(0, paddleX - 6);
-    if (keys['ArrowRight']) paddleX = Math.min(W - PADDLE_W, paddleX + 6);
-
-    ballX += ballVX;
-    ballY += ballVY;
-
-    if (ballX - BALL_R < 0) { ballX = BALL_R; ballVX *= -1; }
-    if (ballX + BALL_R > W) { ballX = W - BALL_R; ballVX *= -1; }
-    if (ballY - BALL_R < 0) { ballY = BALL_R; ballVY *= -1; }
-
-    const paddleY = H - 20;
-    if (
-      ballVY > 0 &&
-      rectIntersectsCircle(paddleX, paddleY, PADDLE_W, PADDLE_H, ballX, ballY, BALL_R)
-    ) {
-      ballY = paddleY - BALL_R;
-      const hitPos = (ballX - (paddleX + PADDLE_W / 2)) / (PADDLE_W / 2);
-      ballVX = hitPos * 4.5;
-      ballVY = -Math.abs(ballVY);
-    }
-
-    for (const b of bricks) {
-      if (!b.alive) continue;
-      if (rectIntersectsCircle(b.x, b.y, b.w, b.h, ballX, ballY, BALL_R)) {
-        b.alive = false;
-        ballVY *= -1;
-        score += 10;
-        updateHud();
-        break;
-      }
-    }
-
-    if (bricks.every(b => !b.alive)) {
-      running = false;
-      gameOver = true;
-      messageEl.textContent = 'クリア！おめでとうございます 🎉';
-      restartBtn.style.display = 'inline-block';
-    }
-
-    if (ballY - BALL_R > H) {
-      lives -= 1;
-      updateHud();
-      if (lives <= 0) {
-        running = false;
-        gameOver = true;
-        messageEl.textContent = 'ゲームオーバー';
-        restartBtn.style.display = 'inline-block';
-      } else {
-        ballX = W / 2;
-        ballY = H - 40;
-        ballVX = 3 * (Math.random() < 0.5 ? -1 : 1);
-        ballVY = -3;
-      }
-    }
-  }
-
-  function draw() {
-    ctx.clearRect(0, 0, W, H);
-
-    for (const b of bricks) {
-      if (!b.alive) continue;
-      ctx.fillStyle = b.color;
-      ctx.fillRect(b.x, b.y, b.w, b.h);
-    }
-
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(paddleX, H - 20, PADDLE_W, PADDLE_H);
-
-    ctx.beginPath();
-    ctx.arc(ballX, ballY, BALL_R, 0, Math.PI * 2);
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fill();
-  }
-
-  function loop() {
-    if (!running) {
-      draw();
-      return;
-    }
-    update();
-    draw();
-    requestAnimationFrame(loop);
-  }
-
-  init();
-  requestAnimationFrame(loop);
-})();
-</script>
 </body>
 </html>
