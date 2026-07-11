@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Oshi-Plan / 推しマネ</title>
+<meta name="description" content="推し活の予算とスケジュールを管理するトラッカー。イベントごとの予算・支出・準備タスクをまとめて管理できます。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Oshi-Plan / 推しマネ">
+<meta property="og:description" content="推し活の予算とスケジュールを管理するトラッカー。イベントごとの予算・支出・準備タスクをまとめて管理できます。">
+<meta property="og:url" content="https://wr7srswvzn-beep.github.io/my-first-app/oshi-plan.html">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #f9fafb;
+    font-family: "Hiragino Sans", "Helvetica Neue", Arial, sans-serif;
+    color: #1f2937;
+  }
+  .app {
+    max-width: 420px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: #f9fafb;
+    padding-bottom: 48px;
+  }
+  header {
+    background: linear-gradient(to right, #ec4899, #a855f7, #6366f1);
+    color: #fff;
+    padding: 20px;
+    border-radius: 0 0 24px 24px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  header .title-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  header h1 {
+    font-size: 1.15rem;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    margin: 0;
+  }
+  header .icon { font-size: 1.2rem; }
+  header .subtitle {
+    font-size: 0.72rem;
+    color: #fce7f3;
+    font-weight: 600;
+    margin: 0;
+  }
+  .content {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .card {
+    background: #fff;
+    padding: 16px;
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    border: 1px solid #f3f4f6;
+    position: relative;
+  }
+  .label {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+  }
+  select.select {
+    width: 100%;
+    padding: 10px 12px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    font-weight: 700;
+    color: #374151;
+    font-size: 0.85rem;
+    margin-bottom: 12px;
+  }
+  .stack-form {
+    border-top: 1px dashed #f3f4f6;
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  input {
+    padding: 8px 10px;
+    font-size: 0.72rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    font-family: inherit;
+    color: #1f2937;
+    min-width: 0;
+  }
+  .stack-form input[type="text"] { width: 100%; }
+  .row { display: flex; gap: 8px; }
+  .row input { flex: 1; }
+  .btn {
+    border: none;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.72rem;
+    padding: 9px 12px;
+    cursor: pointer;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .btn-dark { width: 100%; background: #1f2937; }
+  .btn-dark:hover { background: #374151; }
+  .btn-purple { background: #9333ea; white-space: nowrap; padding: 9px 14px; }
+  .btn-purple:hover { background: #7e22ce; }
+  .btn-indigo { background: #4f46e5; white-space: nowrap; padding: 9px 14px; }
+  .btn-indigo:hover { background: #4338ca; }
+
+  .dashboard::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: linear-gradient(to right, #f472b6, #c084fc);
+    border-radius: 16px 16px 0 0;
+  }
+  .card h2 {
+    font-size: 0.95rem;
+    font-weight: 800;
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .stat {
+    background: #f9fafb;
+    padding: 10px;
+    border-radius: 12px;
+  }
+  .stat-label {
+    display: block;
+    font-size: 0.65rem;
+    color: #9ca3af;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .stat-value {
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: #374151;
+  }
+  .stat-value.over { color: #ef4444; }
+  .stat-value.spent { color: #7c3aed; }
+  .progress-wrap { margin-bottom: 10px; }
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #6b7280;
+    margin-bottom: 4px;
+  }
+  .progress-bar {
+    width: 100%;
+    background: #f3f4f6;
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(to right, #f472b6, #a855f7);
+    transition: width 0.4s;
+  }
+  .progress-fill.danger { background: #ef4444; }
+  .remaining {
+    text-align: center;
+    padding-top: 8px;
+    border-top: 1px solid #f9fafb;
+  }
+  .remaining p {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #6b7280;
+    margin: 0;
+  }
+  .remaining .amount { font-size: 0.85rem; font-weight: 900; }
+  .remaining .amount.pos { color: #16a34a; }
+  .remaining .amount.neg { color: #ef4444; }
+
+  ul.list {
+    list-style: none;
+    margin: 0 0 14px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 160px;
+    overflow-y: auto;
+  }
+  .list li.expense {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.72rem;
+    background: #f9fafb;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #f3f4f6;
+  }
+  .list li.expense .name { font-weight: 600; color: #4b5563; }
+  .list li.expense .amount { font-weight: 700; color: #1f2937; }
+  .empty {
+    font-size: 0.72rem;
+    color: #9ca3af;
+    text-align: center;
+    padding: 16px 0;
+  }
+  .list.todos li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    background: #f9fafb;
+    border: 1px solid #f3f4f6;
+    color: #374151;
+  }
+  .list.todos li:hover { background: #f3f4f6; }
+  .list.todos li.done {
+    background: #f0fdf4;
+    border-color: #dcfce7;
+    color: #9ca3af;
+  }
+  .list.todos li.done .text { text-decoration: line-through; }
+  .list.todos li input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    accent-color: #4f46e5;
+    pointer-events: none;
+  }
+  .home-link {
+    display: block;
+    text-align: center;
+    font-size: 0.7rem;
+    color: #9ca3af;
+    text-decoration: none;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'oshiPlanEvents';
+  const ACTIVE_KEY = 'oshiPlanActiveEventId';
+
+  const seedEvents = [
+    {
+      id: 1,
+      title: '夏のドームツアー 参戦！',
+      date: '2026-08-15',
+      budget: 50000,
+      expenses: [
+        { id: 101, name: 'チケット代', amount: 13000 },
+        { id: 102, name: '公式グッズ（うちわ・アクスタ）', amount: 8500 },
+        { id: 103, name: '遠征交通費（新幹線往復）', amount: 14000 }
+      ],
+      todos: [
+        { id: 201, text: 'チケットFC先行申し込み', done: true },
+        { id: 202, text: 'ホテル・新幹線の予約', done: true },
+        { id: 203, text: '参戦服とヘアメの準備', done: false },
+        { id: 204, text: '応援うちわの作成', done: false }
+      ]
+    }
+  ];
+
+  function loadEvents() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return seedEvents;
+  }
+
+  function loadActiveId(events) {
+    try {
+      const raw = localStorage.getItem(ACTIVE_KEY);
+      if (raw && events.some(e => e.id === Number(raw))) return Number(raw);
+    } catch (e) {}
+    return events[0] ? events[0].id : null;
+  }
+
+  let events = loadEvents();
+  let activeEventId = loadActiveId(events);
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+    localStorage.setItem(ACTIVE_KEY, String(activeEventId));
+  }
+
+  function esc(str) {
+    return String(str).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function yen(n) {
+    return '￥' + Number(n).toLocaleString('ja-JP');
+  }
+
+  function getActiveEvent() {
+    return events.find(e => e.id === activeEventId) || events[0] || null;
+  }
+
+  function render() {
+    const root = document.getElementById('root');
+    const activeEvent = getActiveEvent();
+
+    const eventOptions = events.map(evt =>
+      `<option value="${evt.id}" ${evt.id === activeEventId ? 'selected' : ''}>${esc(evt.title)} (${esc(evt.date)})</option>`
+    ).join('');
+
+    let dashboardHtml = '';
+    if (activeEvent) {
+      const totalExpenses = activeEvent.expenses.reduce((sum, item) => sum + item.amount, 0);
+      const budgetLeft = activeEvent.budget - totalExpenses;
+      const progressPercent = activeEvent.budget ? Math.min(100, (totalExpenses / activeEvent.budget) * 100) : 0;
+      const over = totalExpenses > activeEvent.budget;
+
+      const expensesHtml = activeEvent.expenses.length === 0
+        ? `<p class="empty">まだ支出が登録されていません</p>`
+        : `<ul class="list">${activeEvent.expenses.map(item => `
+            <li class="expense">
+              <span class="name">${esc(item.name)}</span>
+              <span class="amount">${yen(item.amount)}</span>
+            </li>`).join('')}</ul>`;
+
+      const todosHtml = activeEvent.todos.length === 0
+        ? `<p class="empty">タスクはすべてクリア、または未登録です</p>`
+        : `<ul class="list todos">${activeEvent.todos.map(todo => `
+            <li class="${todo.done ? 'done' : ''}" data-todo-id="${todo.id}">
+              <input type="checkbox" ${todo.done ? 'checked' : ''} readonly>
+              <span class="text">${esc(todo.text)}</span>
+            </li>`).join('')}</ul>`;
+
+      dashboardHtml = `
+        <section class="card dashboard">
+          <h2>💰 予算スクリーニング</h2>
+          <div class="grid-2">
+            <div class="stat">
+              <span class="stat-label">設定した総予算</span>
+              <span class="stat-value">${yen(activeEvent.budget)}</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">現在の支出合計</span>
+              <span class="stat-value ${over ? 'over' : 'spent'}">${yen(totalExpenses)}</span>
+            </div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-labels">
+              <span>予算消費率</span>
+              <span>${Math.round(progressPercent)}%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill ${progressPercent > 100 ? 'danger' : ''}" style="width:${progressPercent}%"></div>
+            </div>
+          </div>
+          <div class="remaining">
+            <p>残りの自由に使えるお金：
+              <span class="amount ${budgetLeft < 0 ? 'neg' : 'pos'}">
+                ${budgetLeft >= 0 ? yen(budgetLeft) : `予算オーバー ${yen(Math.abs(budgetLeft))}`}
+              </span>
+            </p>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>🏆 支出の内訳</h2>
+          ${expensesHtml}
+          <form id="add-expense-form" class="row">
+            <input id="new-expense-name" type="text" placeholder="品名 (例: アクスタ)">
+            <input id="new-expense-amount" type="number" placeholder="金額">
+            <button type="submit" class="btn btn-purple">加算</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>✅ ミッション（準備タスク）</h2>
+          ${todosHtml}
+          <form id="add-todo-form" class="row">
+            <input id="new-todo-text" type="text" placeholder="新しく準備することを追加...">
+            <button type="submit" class="btn btn-indigo">追加</button>
+          </form>
+        </section>
+      `;
+    }
+
+    root.innerHTML = `
+      <div class="app">
+        <header>
+          <div class="title-row">
+            <span class="icon">💗</span>
+            <h1>Oshi-Plan / 推しマネ</h1>
+            <span class="icon">✨</span>
+          </div>
+          <p class="subtitle">推し活の予算とスケジュールを完璧管理</p>
+        </header>
+        <div class="content">
+          <section class="card">
+            <label class="label">ターゲットイベント</label>
+            <select id="event-select" class="select">${eventOptions}</select>
+            <form id="add-event-form" class="stack-form">
+              <input id="new-event-title" type="text" placeholder="新しいイベント名（例：冬ライブ）">
+              <div class="row">
+                <input id="new-event-date" type="date">
+                <input id="new-event-budget" type="number" placeholder="総予算 (円)">
+              </div>
+              <button type="submit" class="btn btn-dark">➕ イベントを追加</button>
+            </form>
+          </section>
+
+          ${dashboardHtml}
+
+          <a class="home-link" href="index.html">← トップに戻る</a>
+        </div>
+      </div>
+    `;
+
+    attachListeners();
+  }
+
+  function attachListeners() {
+    const eventSelect = document.getElementById('event-select');
+    if (eventSelect) {
+      eventSelect.addEventListener('change', (e) => {
+        activeEventId = Number(e.target.value);
+        save();
+        render();
+      });
+    }
+
+    const addEventForm = document.getElementById('add-event-form');
+    if (addEventForm) {
+      addEventForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('new-event-title').value.trim();
+        const date = document.getElementById('new-event-date').value;
+        const budget = document.getElementById('new-event-budget').value;
+        if (!title) return;
+        const newEvent = {
+          id: Date.now(),
+          title,
+          date: date || '日程未定',
+          budget: Number(budget) || 0,
+          expenses: [],
+          todos: []
+        };
+        events = [...events, newEvent];
+        activeEventId = newEvent.id;
+        save();
+        render();
+      });
+    }
+
+    const addExpenseForm = document.getElementById('add-expense-form');
+    if (addExpenseForm) {
+      addExpenseForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('new-expense-name').value.trim();
+        const amount = document.getElementById('new-expense-amount').value;
+        if (!name || !amount) return;
+        events = events.map(evt => {
+          if (evt.id === activeEventId) {
+            return { ...evt, expenses: [...evt.expenses, { id: Date.now(), name, amount: Number(amount) }] };
+          }
+          return evt;
+        });
+        save();
+        render();
+      });
+    }
+
+    const addTodoForm = document.getElementById('add-todo-form');
+    if (addTodoForm) {
+      addTodoForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = document.getElementById('new-todo-text').value.trim();
+        if (!text) return;
+        events = events.map(evt => {
+          if (evt.id === activeEventId) {
+            return { ...evt, todos: [...evt.todos, { id: Date.now(), text, done: false }] };
+          }
+          return evt;
+        });
+        save();
+        render();
+      });
+    }
+
+    document.querySelectorAll('.list.todos li[data-todo-id]').forEach(li => {
+      li.addEventListener('click', () => {
+        const todoId = Number(li.dataset.todoId);
+        events = events.map(evt => {
+          if (evt.id === activeEventId) {
+            return { ...evt, todos: evt.todos.map(t => t.id === todoId ? { ...t, done: !t.done } : t) };
+          }
+          return evt;
+        });
+        save();
+        render();
+      });
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
